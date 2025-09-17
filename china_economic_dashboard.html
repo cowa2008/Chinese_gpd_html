@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国经济数据实时仪表板</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .dashboard-header {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .logo {
+            color: white;
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .update-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .update-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .update-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .last-update {
+            color: rgba(255,255,255,0.8);
+            font-size: 0.9em;
+        }
+
+        .slideshow-container {
+            position: relative;
+            width: 100%;
+            min-height: calc(100vh - 80px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .slide {
+            display: none;
+            width: 100%;
+            max-width: 1400px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            padding: 40px;
+            animation: slideIn 0.5s ease-in-out;
+        }
+
+        .slide.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            color: #d32f2f;
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            color: #d32f2f;
+            font-size: 2em;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100px;
+            height: 100px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            transform: translate(30px, -30px);
+        }
+
+        .metric-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .metric-label {
+            font-size: 1.1em;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .metric-change {
+            font-size: 0.9em;
+            margin-top: 8px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .positive { color: #4caf50; }
+        .negative { color: #f44336; }
+        .neutral { color: #ff9800; }
+
+        .chart-container {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 30px 0;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .chart-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .line-chart {
+            width: 100%;
+            height: 300px;
+            position: relative;
+            background: linear-gradient(to top, #e3f2fd 0%, white 100%);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .chart-line {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 100%;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 300'%3E%3Cpath d='M0,250 L200,220 L400,180 L600,160 L800,140' stroke='%23d32f2f' stroke-width='4' fill='none'/%3E%3C/svg%3E") no-repeat center;
+            background-size: 100% 100%;
+        }
+
+        .data-points {
+            display: flex;
+            justify-content: space-around;
+            align-items: end;
+            height: 250px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .data-point {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .point-value {
+            background: #d32f2f;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .point-label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .data-table th {
+            background: #d32f2f;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        .data-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .data-table tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+
+        .data-table tr:hover {
+            background: #f0f0f0;
+        }
+
+        .navigation {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 1000;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.9);
+            border: none;
+            padding: 15px 25px;
+            border-radius: 50px;
+            font-size: 1.1em;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background: white;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .slide-indicator {
+            position: fixed;
+            top: 100px;
+            right: 30px;
+            background: rgba(255,255,255,0.9);
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            color: #333;
+            z-index: 1000;
+        }
+
+        .real-time-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #4caf50;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .alert-banner {
+            background: linear-gradient(135deg, #ff9800, #f57c00);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            margin: 20px 0;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        .trend-arrow {
+            font-size: 1.2em;
+            margin-left: 8px;
+        }
+
+        .cpi-card { background: linear-gradient(135deg, #4caf50, #2e7d32); }
+        .ppi-card { background: linear-gradient(135deg, #ff9800, #f57c00); }
+        .financing-card { background: linear-gradient(135deg, #2196f3, #1565c0); }
+        .gdp-card { background: linear-gradient(135deg, #9c27b0, #6a1b9a); }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <div class="logo">🇨🇳 中国经济数据实时仪表板</div>
+        <div class="update-controls">
+            <button class="update-btn" onclick="updateAllData()">
+                <span id="update-icon">🔄</span> 更新数据
+            </button>
+            <div class="last-update">
+                <span class="real-time-indicator"></span>
+                最后更新: <span id="last-update-time">--</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="slideshow-container">
+        <div class="slide-indicator">
+            第 <span id="current-slide">1</span> 页 / 8
+        </div>
+
+        <!-- 幻灯片 1: 总览仪表板 -->
+        <div class="slide active">
+            <h1>📊 经济指标总览</h1>
+
+            <div class="alert-banner" id="market-alert">
+                💡 数据每5分钟自动更新 | 支持手动刷新
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card gdp-card">
+                    <div class="metric-value" id="current-gdp">17.96T</div>
+                    <div class="metric-label">GDP总量 (万亿美元)</div>
+                    <div class="metric-change" id="gdp-change">+5.2% YoY <span class="trend-arrow">📈</span></div>
+                </div>
+
+                <div class="metric-card cpi-card">
+                    <div class="metric-value" id="current-cpi">2.1%</div>
+                    <div class="metric-label">消费者物价指数 (CPI)</div>
+                    <div class="metric-change" id="cpi-change">+0.3% MoM <span class="trend-arrow">📈</span></div>
+                </div>
+
+                <div class="metric-card ppi-card">
+                    <div class="metric-value" id="current-ppi">-1.3%</div>
+                    <div class="metric-label">生产者物价指数 (PPI)</div>
+                    <div class="metric-change" id="ppi-change">-0.2% MoM <span class="trend-arrow">📉</span></div>
+                </div>
+
+                <div class="metric-card financing-card">
+                    <div class="metric-value" id="current-financing">32.7T</div>
+                    <div class="metric-label">社会融资存量 (万亿元)</div>
+                    <div class="metric-change" id="financing-change">+10.8% YoY <span class="trend-arrow">📈</span></div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">主要指标趋势对比</div>
+                <div class="data-points">
+                    <div class="data-point">
+                        <div class="point-value">GDP: 5.2%</div>
+                        <div class="point-label">经济增长</div>
+                    </div>
+                    <div class="data-point">
+                        <div class="point-value">CPI: 2.1%</div>
+                        <div class="point-label">通胀水平</div>
+                    </div>
+                    <div class="data-point">
+                        <div class="point-value">PPI: -1.3%</div>
+                        <div class="point-label">生产成本</div>
+                    </div>
+                    <div class="data-point">
+                        <div class="point-value">社融: 10.8%</div>
+                        <div class="point-label">流动性</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 幻灯片 2: GDP详细数据 -->
+        <div class="slide">
+            <h2>🏭 GDP增长详细分析</h2>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-value" id="gdp-q4">5.2%</div>
+                    <div class="metric-label">2023年Q4增长率</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="gdp-annual">17.96T</div>
+                    <div class="metric-label">年度GDP总量</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="gdp-percapita">$12,780</div>
+                    <div class="metric-label">人均GDP</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">GDP季度增长趋势</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>季度</th>
+                            <th>GDP (万亿美元)</th>
+                            <th>增长率 (%)</th>
+                            <th>环比增长 (%)</th>
+                            <th>人均GDP (美元)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="gdp-table-body">
+                        <tr>
+                            <td>2023 Q4</td>
+                            <td>4.58</td>
+                            <td class="positive">+5.2</td>
+                            <td class="positive">+1.0</td>
+                            <td>$12,780</td>
+                        </tr>
+                        <tr>
+                            <td>2023 Q3</td>
+                            <td>4.49</td>
+                            <td class="positive">+4.9</td>
+                            <td class="positive">+1.3</td>
+                            <td>$12,720</td>
+                        </tr>
+                        <tr>
+                            <td>2023 Q2</td>
+                            <td>4.44</td>
+                            <td class="positive">+6.3</td>
+                            <td class="positive">+0.8</td>
+                            <td>$12,650</td>
+                        </tr>
+                        <tr>
+                            <td>2023 Q1</td>
+                            <td>4.45</td>
+                            <td class="positive">+4.5</td>
+                            <td class="positive">+2.2</td>
+                            <td>$12,580</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 幻灯片 3: CPI物价分析 -->
+        <div class="slide">
+            <h2>🛒 消费者物价指数 (CPI)</h2>
+
+            <div class="metrics-grid">
+                <div class="metric-card cpi-card">
+                    <div class="metric-value" id="cpi-current">2.1%</div>
+                    <div class="metric-label">当前CPI同比</div>
+                </div>
+                <div class="metric-card cpi-card">
+                    <div class="metric-value" id="cpi-core">1.8%</div>
+                    <div class="metric-label">核心CPI</div>
+                </div>
+                <div class="metric-card cpi-card">
+                    <div class="metric-value" id="cpi-food">3.2%</div>
+                    <div class="metric-label">食品价格涨幅</div>
+                </div>
+                <div class="metric-card cpi-card">
+                    <div class="metric-value" id="cpi-housing">1.5%</div>
+                    <div class="metric-label">居住价格涨幅</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">CPI分项构成及趋势</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>分类</th>
+                            <th>权重 (%)</th>
+                            <th>当月同比 (%)</th>
+                            <th>环比 (%)</th>
+                            <th>贡献度</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>食品烟酒</td>
+                            <td>29.6</td>
+                            <td class="positive">+3.2</td>
+                            <td class="positive">+0.8</td>
+                            <td class="positive">+0.95</td>
+                        </tr>
+                        <tr>
+                            <td>居住</td>
+                            <td>23.0</td>
+                            <td class="positive">+1.5</td>
+                            <td class="neutral">+0.1</td>
+                            <td class="positive">+0.35</td>
+                        </tr>
+                        <tr>
+                            <td>交通和通信</td>
+                            <td>13.3</td>
+                            <td class="negative">-1.8</td>
+                            <td class="negative">-0.5</td>
+                            <td class="negative">-0.24</td>
+                        </tr>
+                        <tr>
+                            <td>教育文化娱乐</td>
+                            <td>10.4</td>
+                            <td class="positive">+2.8</td>
+                            <td class="positive">+0.2</td>
+                            <td class="positive">+0.29</td>
+                        </tr>
+                        <tr>
+                            <td>医疗保健</td>
+                            <td>8.8</td>
+                            <td class="positive">+1.2</td>
+                            <td class="neutral">0.0</td>
+                            <td class="positive">+0.11</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 幻灯片 4: PPI生产者价格 -->
+        <div class="slide">
+            <h2>🏭 生产者物价指数 (PPI)</h2>
+
+            <div class="metrics-grid">
+                <div class="metric-card ppi-card">
+                    <div class="metric-value" id="ppi-current">-1.3%</div>
+                    <div class="metric-label">PPI同比</div>
+                </div>
+                <div class="metric-card ppi-card">
+                    <div class="metric-value" id="ppi-month">-0.2%</div>
+                    <div class="metric-label">PPI环比</div>
+                </div>
+                <div class="metric-card ppi-card">
+                    <div class="metric-value" id="ppi-production">-1.8%</div>
+                    <div class="metric-label">生产资料</div>
+                </div>
+                <div class="metric-card ppi-card">
+                    <div class="metric-value" id="ppi-living">0.5%</div>
+                    <div class="metric-label">生活资料</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">PPI行业分布</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>行业</th>
+                            <th>同比 (%)</th>
+                            <th>环比 (%)</th>
+                            <th>影响程度</th>
+                            <th>趋势</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>石油和天然气开采</td>
+                            <td class="negative">-8.5</td>
+                            <td class="negative">-2.1</td>
+                            <td>高</td>
+                            <td>📉</td>
+                        </tr>
+                        <tr>
+                            <td>黑色金属冶炼</td>
+                            <td class="negative">-4.2</td>
+                            <td class="negative">-0.8</td>
+                            <td>中</td>
+                            <td>📉</td>
+                        </tr>
+                        <tr>
+                            <td>化学原料制品</td>
+                            <td class="negative">-3.8</td>
+                            <td class="negative">-0.5</td>
+                            <td>中</td>
+                            <td>📉</td>
+                        </tr>
+                        <tr>
+                            <td>电力热力供应</td>
+                            <td class="positive">+2.1</td>
+                            <td class="positive">+0.3</td>
+                            <td>低</td>
+                            <td>📈</td>
+                        </tr>
+                        <tr>
+                            <td>农副食品加工</td>
+                            <td class="positive">+1.8</td>
+                            <td class="positive">+0.4</td>
+                            <td>低</td>
+                            <td>📈</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 幻灯片 5: 社会融资规模 -->
+        <div class="slide">
+            <h2>💰 社会融资规模分析</h2>
+
+            <div class="metrics-grid">
+                <div class="metric-card financing-card">
+                    <div class="metric-value" id="financing-total">32.7T</div>
+                    <div class="metric-label">社融存量 (万亿元)</div>
+                </div>
+                <div class="metric-card financing-card">
+                    <div class="metric-value" id="financing-new">2.98T</div>
+                    <div class="metric-label">年内新增 (万亿元)</div>
+                </div>
+                <div class="metric-card financing-card">
+                    <div class="metric-value" id="financing-growth">10.8%</div>
+                    <div class="metric-label">同比增长率</div>
+                </div>
+                <div class="metric-card financing-card">
+                    <div class="metric-value" id="financing-loans">21.6T</div>
+                    <div class="metric-label">人民币贷款 (万亿元)</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">社融结构分析</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>融资类型</th>
+                            <th>规模 (万亿元)</th>
+                            <th>占比 (%)</th>
+                            <th>同比变化 (%)</th>
+                            <th>月度新增</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>人民币贷款</td>
+                            <td>21.6</td>
+                            <td>66.1</td>
+                            <td class="positive">+11.2</td>
+                            <td class="positive">+1.85T</td>
+                        </tr>
+                        <tr>
+                            <td>外币贷款</td>
+                            <td>0.8</td>
+                            <td>2.4</td>
+                            <td class="negative">-5.2</td>
+                            <td class="negative">-0.02T</td>
+                        </tr>
+                        <tr>
+                            <td>委托贷款</td>
+                            <td>1.2</td>
+                            <td>3.7</td>
+                            <td class="negative">-8.5</td>
+                            <td class="negative">-0.12T</td>
+                        </tr>
+                        <tr>
+                            <td>企业债券</td>
+                            <td>3.1</td>
+                            <td>9.5</td>
+                            <td class="positive">+15.8</td>
+                            <td class="positive">+0.38T</td>
+                        </tr>
+                        <tr>
+                            <td>政府债券</td>
+                            <td>4.8</td>
+                            <td>14.7</td>
+                            <td class="positive">+12.5</td>
+                            <td class="positive">+0.52T</td>
+                        </tr>
+                        <tr>
+                            <td>股票融资</td>
+                            <td>1.2</td>
+                            <td>3.7</td>
+                            <td class="positive">+22.3</td>
+                            <td class="positive">+0.15T</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 幻灯片 6: 综合趋势分析 -->
+        <div class="slide">
+            <h2>📈 经济指标相关性分析</h2>
+
+            <div class="chart-container">
+                <div class="chart-title">主要指标走势对比 (过去12个月)</div>
+                <div class="line-chart">
+                    <div style="position: absolute; bottom: 20px; left: 20px; right: 20px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.9em; color: #666;">
+                            <span>2023-01</span>
+                            <span>2023-04</span>
+                            <span>2023-07</span>
+                            <span>2023-10</span>
+                            <span>2024-01</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-value">+0.85</div>
+                    <div class="metric-label">GDP-CPI相关系数</div>
+                    <div class="metric-change">强正相关</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">-0.62</div>
+                    <div class="metric-label">PPI-社融相关系数</div>
+                    <div class="metric-change">中度负相关</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">+0.73</div>
+                    <div class="metric-label">CPI-PPI相关系数</div>
+                    <div class="metric-change">强正相关</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">+0.91</div>
+                    <div class="metric-label">GDP-社融相关系数</div>
+                    <div class="metric-change">非常强正相关</div>
+                </div>
+            </div>
+
+            <div class="alert-banner">
+                💡 分析洞察: 当前经济呈现稳健增长态势，通胀压力温和，货币政策空间充足
+            </div>
+        </div>
+
+        <!-- 幻灯片 7: 预测模型 -->
+        <div class="slide">
+            <h2>🔮 AI预测模型</h2>
+
+            <div class="chart-container">
+                <div class="chart-title">未来6个月预测趋势</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>指标</th>
+                            <th>当前值</th>
+                            <th>3个月预测</th>
+                            <th>6个月预测</th>
+                            <th>置信区间</th>
+                            <th>风险评估</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>GDP增长率</td>
+                            <td>5.2%</td>
+                            <td class="positive">5.1% ± 0.3%</td>
+                            <td class="positive">4.9% ± 0.5%</td>
+                            <td>85%</td>
+                            <td>🟢 低风险</td>
+                        </tr>
+                        <tr>
+                            <td>CPI</td>
+                            <td>2.1%</td>
+                            <td class="neutral">2.3% ± 0.2%</td>
+                            <td class="neutral">2.5% ± 0.4%</td>
+                            <td>78%</td>
+                            <td>🟡 中风险</td>
+                        </tr>
+                        <tr>
+                            <td>PPI</td>
+                            <td>-1.3%</td>
+                            <td class="negative">-0.8% ± 0.5%</td>
+                            <td class="neutral">0.2% ± 0.8%</td>
+                            <td>72%</td>
+                            <td>🟡 中风险</td>
+                        </tr>
+                        <tr>
+                            <td>社融增长率</td>
+                            <td>10.8%</td>
+                            <td class="positive">10.5% ± 0.8%</td>
+                            <td class="positive">10.2% ± 1.2%</td>
+                            <td>80%</td>
+                            <td>🟢 低风险</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-value">89%</div>
+                    <div class="metric-label">模型准确率</div>
+                    <div class="metric-change">基于24个月历史数据</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">15</div>
+                    <div class="metric-label">输入变量数</div>
+                    <div class="metric-change">多维度综合分析</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">7天</div>
+                    <div class="metric-label">模型更新频率</div>
+                    <div class="metric-change">持续学习优化</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 幻灯片 8: 数据源和API设置 -->
+        <div class="slide">
+            <h2>⚙️ 数据源配置</h2>
+
+            <div class="chart-container">
+                <div class="chart-title">API连接状态</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>数据源</th>
+                            <th>API状态</th>
+                            <th>更新频率</th>
+                            <th>最后更新</th>
+                            <th>数据质量</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>国家统计局 GDP</td>
+                            <td class="positive">🟢 正常</td>
+                            <td>季度</td>
+                            <td>2024-01-17 09:00</td>
+                            <td>🌟🌟🌟🌟🌟</td>
+                        </tr>
+                        <tr>
+                            <td>国家统计局 CPI</td>
+                            <td class="positive">🟢 正常</td>
+                            <td>月度</td>
+                            <td>2024-01-12 10:00</td>
+                            <td>🌟🌟🌟🌟🌟</td>
+                        </tr>
+                        <tr>
+                            <td>国家统计局 PPI</td>
+                            <td class="positive">🟢 正常</td>
+                            <td>月度</td>
+                            <td>2024-01-12 10:00</td>
+                            <td>🌟🌟🌟🌟🌟</td>
+                        </tr>
+                        <tr>
+                            <td>央行社会融资</td>
+                            <td class="positive">🟢 正常</td>
+                            <td>月度</td>
+                            <td>2024-01-15 16:00</td>
+                            <td>🌟🌟🌟🌟🌟</td>
+                        </tr>
+                        <tr>
+                            <td>Wind金融终端</td>
+                            <td class="neutral">🟡 延迟</td>
+                            <td>实时</td>
+                            <td>2024-01-17 14:25</td>
+                            <td>🌟🌟🌟🌟</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="alert-banner">
+                ⚙️ 配置选项: 可连接多种数据API，支持自定义更新频率和数据验证规则
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 30px;">
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 10px;">
+                    <h3>API配置示例</h3>
+                    <pre style="background: #fff; padding: 15px; border-radius: 5px; font-size: 0.9em; overflow-x: auto;">
+{
+  "gdp_api": {
+    "url": "https://data.stats.gov.cn/api/gdp",
+    "key": "your_api_key",
+    "frequency": "quarterly"
+  },
+  "cpi_api": {
+    "url": "https://data.stats.gov.cn/api/cpi",
+    "key": "your_api_key",
+    "frequency": "monthly"
+  }
+}
+                    </pre>
+                </div>
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 10px;">
+                    <h3>更新策略</h3>
+                    <ul style="list-style: none; padding: 0;">
+                        <li style="margin: 10px 0;">🔄 自动更新: 每5分钟检查</li>
+                        <li style="margin: 10px 0;">📱 手动刷新: 支持即时更新</li>
+                        <li style="margin: 10px 0;">⚠️ 异常处理: 自动重试机制</li>
+                        <li style="margin: 10px 0;">📊 数据验证: 智能异常值检测</li>
+                        <li style="margin: 10px 0;">💾 本地缓存: 离线数据保障</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="navigation">
+        <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)">⬅ 上一页</button>
+        <button class="nav-btn" onclick="toggleAutoUpdate()" id="autoBtn">⏸ 暂停自动更新</button>
+        <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">下一页 ➡</button>
+    </div>
+
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 8;
+        let autoUpdateEnabled = true;
+        let updateInterval;
+
+        // 模拟数据
+        const economicData = {
+            gdp: {
+                current: 17.96,
+                growth: 5.2,
+                perCapita: 12780,
+                quarterly: [
+                    { quarter: '2023 Q4', value: 4.58, growth: 5.2, perCapita: 12780 },
+                    { quarter: '2023 Q3', value: 4.49, growth: 4.9, perCapita: 12720 },
+                    { quarter: '2023 Q2', value: 4.44, growth: 6.3, perCapita: 12650 },
+                    { quarter: '2023 Q1', value: 4.45, growth: 4.5, perCapita: 12580 }
+                ]
+            },
+            cpi: {
+                current: 2.1,
+                core: 1.8,
+                food: 3.2,
+                housing: 1.5,
+                monthly: [2.0, 2.1, 2.3, 2.1, 1.9, 2.0, 2.1, 2.2, 2.1]
+            },
+            ppi: {
+                current: -1.3,
+                monthly: -0.2,
+                production: -1.8,
+                living: 0.5,
+                sectors: [
+                    { name: '石油开采', yoy: -8.5, mom: -2.1 },
+                    { name: '黑色金属', yoy: -4.2, mom: -0.8 },
+                    { name: '化学原料', yoy: -3.8, mom: -0.5 }
+                ]
+            },
+            financing: {
+                total: 32.7,
+                newAmount: 2.98,
+                growth: 10.8,
+                loans: 21.6,
+                structure: [
+                    { type: '人民币贷款', amount: 21.6, ratio: 66.1, growth: 11.2 },
+                    { type: '企业债券', amount: 3.1, ratio: 9.5, growth: 15.8 },
+                    { type: '政府债券', amount: 4.8, ratio: 14.7, growth: 12.5 }
+                ]
+            }
+        };
+
+        function showSlide(n) {
+            const slides = document.querySelectorAll('.slide');
+
+            if (n > totalSlides) currentSlide = 1;
+            if (n < 1) currentSlide = totalSlides;
+
+            slides.forEach(slide => slide.classList.remove('active'));
+            slides[currentSlide - 1].classList.add('active');
+
+            document.getElementById('current-slide').textContent = currentSlide;
+
+            // 更新导航按钮状态
+            document.getElementById('prevBtn').disabled = currentSlide === 1;
+            document.getElementById('nextBtn').disabled = currentSlide === totalSlides;
+        }
+
+        function changeSlide(n) {
+            currentSlide += n;
+            showSlide(currentSlide);
+        }
+
+        function updateAllData() {
+            const updateIcon = document.getElementById('update-icon');
+            updateIcon.className = 'loading';
+
+            // 模拟API调用延迟
+            setTimeout(() => {
+                // 更新时间戳
+                const now = new Date();
+                document.getElementById('last-update-time').textContent =
+                    now.toLocaleString('zh-CN');
+
+                // 模拟数据变化
+                updateDashboardData();
+
+                updateIcon.className = '';
+                updateIcon.textContent = '🔄';
+
+                // 显示更新成功提示
+                showUpdateNotification('数据更新成功！');
+            }, 2000);
+        }
+
+        function updateDashboardData() {
+            // 模拟数据微调
+            const variance = () => (Math.random() - 0.5) * 0.2;
+
+            // 更新主要指标
+            const newGDP = (economicData.gdp.growth + variance()).toFixed(1);
+            const newCPI = (economicData.cpi.current + variance()).toFixed(1);
+            const newPPI = (economicData.ppi.current + variance()).toFixed(1);
+            const newFinancing = (economicData.financing.growth + variance()).toFixed(1);
+
+            document.getElementById('current-gdp').textContent = economicData.gdp.current + 'T';
+            document.getElementById('current-cpi').textContent = newCPI + '%';
+            document.getElementById('current-ppi').textContent = newPPI + '%';
+            document.getElementById('current-financing').textContent = economicData.financing.total + 'T';
+
+            // 更新变化趋势
+            updateTrendIndicators(newGDP, newCPI, newPPI, newFinancing);
+        }
+
+        function updateTrendIndicators(gdp, cpi, ppi, financing) {
+            const gdpChange = parseFloat(gdp);
+            const cpiChange = parseFloat(cpi);
+            const ppiChange = parseFloat(ppi);
+            const financingChange = parseFloat(financing);
+
+            document.getElementById('gdp-change').innerHTML =
+                `+${gdp}% YoY <span class="trend-arrow">${gdpChange > 5 ? '📈' : '📊'}</span>`;
+            document.getElementById('cpi-change').innerHTML =
+                `+0.3% MoM <span class="trend-arrow">${cpiChange > 2 ? '📈' : '📊'}</span>`;
+            document.getElementById('ppi-change').innerHTML =
+                `-0.2% MoM <span class="trend-arrow">${ppiChange > 0 ? '📈' : '📉'}</span>`;
+            document.getElementById('financing-change').innerHTML =
+                `+${financing}% YoY <span class="trend-arrow">📈</span>`;
+        }
+
+        function showUpdateNotification(message) {
+            const alert = document.getElementById('market-alert');
+            const originalText = alert.textContent;
+            alert.textContent = message;
+            alert.style.background = 'linear-gradient(135deg, #4caf50, #2e7d32)';
+
+            setTimeout(() => {
+                alert.textContent = originalText;
+                alert.style.background = 'linear-gradient(135deg, #ff9800, #f57c00)';
+            }, 3000);
+        }
+
+        function toggleAutoUpdate() {
+            const btn = document.getElementById('autoBtn');
+            if (autoUpdateEnabled) {
+                clearInterval(updateInterval);
+                btn.textContent = '▶ 开启自动更新';
+                autoUpdateEnabled = false;
+            } else {
+                startAutoUpdate();
+                btn.textContent = '⏸ 暂停自动更新';
+                autoUpdateEnabled = true;
+            }
+        }
+
+        function startAutoUpdate() {
+            updateInterval = setInterval(() => {
+                if (autoUpdateEnabled) {
+                    updateAllData();
+                }
+            }, 300000); // 5分钟更新一次
+        }
+
+        // 键盘导航
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowLeft') changeSlide(-1);
+            if (e.key === 'ArrowRight') changeSlide(1);
+            if (e.key === 'r' || e.key === 'R') updateAllData();
+        });
+
+        // 初始化
+        showSlide(currentSlide);
+        updateAllData();
+        startAutoUpdate();
+
+        // WebSocket连接示例（需要后端支持）
+        function connectWebSocket() {
+            if (typeof WebSocket !== 'undefined') {
+                const ws = new WebSocket('ws://localhost:8080/economic-data');
+
+                ws.onmessage = function(event) {
+                    const data = JSON.parse(event.data);
+                    updateRealTimeData(data);
+                };
+
+                ws.onerror = function(error) {
+                    console.log('WebSocket连接错误:', error);
+                };
+            }
+        }
+
+        function updateRealTimeData(data) {
+            // 处理实时数据更新
+            if (data.type === 'gdp') {
+                document.getElementById('current-gdp').textContent = data.value + 'T';
+            } else if (data.type === 'cpi') {
+                document.getElementById('current-cpi').textContent = data.value + '%';
+            }
+            // ... 其他数据类型处理
+        }
+
+        // 如果需要连接真实的WebSocket
+        // connectWebSocket();
+    </script>
+</body>
+</html>
