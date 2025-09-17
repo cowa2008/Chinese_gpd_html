@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>China GDP Data</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #d32f2f;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #d32f2f;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .chart-container {
+            margin: 30px 0;
+            text-align: center;
+        }
+        .chart {
+            width: 100%;
+            height: 300px;
+            border: 1px solid #ddd;
+            background: linear-gradient(to top, #e3f2fd 0%, white 100%);
+            position: relative;
+            display: flex;
+            align-items: end;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .bar {
+            background-color: #d32f2f;
+            margin: 0 2px;
+            min-width: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: end;
+            align-items: center;
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🇨🇳 China GDP Data (2019-2023)</h1>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Year</th>
+                    <th>GDP (Trillion USD)</th>
+                    <th>Growth Rate (%)</th>
+                    <th>Per Capita (USD)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>2019</td>
+                    <td>14.34</td>
+                    <td>6.0</td>
+                    <td>10,261</td>
+                </tr>
+                <tr>
+                    <td>2020</td>
+                    <td>14.72</td>
+                    <td>2.2</td>
+                    <td>10,500</td>
+                </tr>
+                <tr>
+                    <td>2021</td>
+                    <td>17.73</td>
+                    <td>8.1</td>
+                    <td>12,551</td>
+                </tr>
+                <tr>
+                    <td>2022</td>
+                    <td>17.89</td>
+                    <td>3.0</td>
+                    <td>12,720</td>
+                </tr>
+                <tr>
+                    <td>2023</td>
+                    <td>17.96</td>
+                    <td>5.2</td>
+                    <td>12,780</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="chart-container">
+            <h3>GDP Growth Visualization</h3>
+            <div class="chart">
+                <div class="bar" style="height: 60%;">
+                    <div>14.34T</div>
+                    <div>2019</div>
+                </div>
+                <div class="bar" style="height: 62%;">
+                    <div>14.72T</div>
+                    <div>2020</div>
+                </div>
+                <div class="bar" style="height: 85%;">
+                    <div>17.73T</div>
+                    <div>2021</div>
+                </div>
+                <div class="bar" style="height: 87%;">
+                    <div>17.89T</div>
+                    <div>2022</div>
+                </div>
+                <div class="bar" style="height: 88%;">
+                    <div>17.96T</div>
+                    <div>2023</div>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top: 30px; padding: 20px; background-color: #f0f0f0; border-radius: 5px;">
+            <h3>Key Facts:</h3>
+            <ul>
+                <li>China is the world's second-largest economy by nominal GDP</li>
+                <li>Significant growth slowdown during COVID-19 pandemic in 2020</li>
+                <li>Strong recovery in 2021 with 8.1% growth rate</li>
+                <li>GDP growth has stabilized around 3-5% in recent years</li>
+                <li>Per capita income has steadily increased over the period</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>
